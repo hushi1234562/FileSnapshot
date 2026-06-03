@@ -1,0 +1,181 @@
+﻿<Window x:Class="FileSnapshot.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:FileSnapshot.UI.Converters"
+        Title="FileSnapshot"
+        Width="1100"
+        Height="700">
+
+    <Window.Resources>
+        <converters:FileIconConverter x:Key="FileIconConverter"/>
+        <converters:PathLevelToIndentConverter x:Key="PathLevelToIndentConverter"/>
+        <converters:PathLevelToColorConverter x:Key="PathLevelToColorConverter"/>
+        <!-- 树形视图的层级模板 -->
+        <HierarchicalDataTemplate x:Key="FileTreeNodeTemplate"
+                                  ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <!-- 缩进 -->
+                <TextBlock Text="{Binding RelativePath, Converter={StaticResource PathLevelToIndentConverter}}"
+                           FontFamily="Consolas"/>
+                <!-- 图标 -->
+                <Image Source="{Binding Converter={StaticResource FileIconConverter}}"
+                       Width="16" Height="16" Margin="0,0,5,0"/>
+                <!-- 文件名 -->
+                <TextBlock Text="{Binding DisplayName}"
+                           Foreground="{Binding RelativePath, Converter={StaticResource PathLevelToColorConverter}}"/>
+                <!-- 大小（仅文件显示） -->
+                <TextBlock Text="{Binding Size, StringFormat={}{0:N0} 字节}"
+                           Margin="20,0,0,0"
+                           Foreground="Gray"
+                           FontSize="11"/>
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧：快照列表 -->
+        <Grid Grid.Column="0" Margin="0,0,10,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="历史快照"
+                       FontWeight="Bold"
+                       Margin="0,0,0,10"
+                       FontSize="14"/>
+
+            <ListBox x:Name="SnapshotList"
+                     Grid.Row="1"
+                     SelectionChanged="SnapshotList_SelectionChanged"/>
+
+            <Button x:Name="RecoveryButton"
+                    Grid.Row="2"
+                    Content="恢复中心"
+                    Height="30"
+                    Margin="0,10,0,0"
+                    Click="OpenRecoveryCenter_Click"/>
+        </Grid>
+
+        <!-- 右侧：主内容区域 -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 路径选择和操作按钮 -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBox x:Name="FolderBox" Width="300"/>
+                <Button Width="60" Margin="5,0" Content="浏览" Click="Browse_Click"/>
+                <Button Width="80" Margin="5,0" Content="创建快照" Click="Scan_Click"/>
+                <CheckBox x:Name="EnableHashCheck"
+                          VerticalAlignment="Center"
+                          Margin="10,0,0,0"
+                          Content="校验文件内容 (SHA256)"/>
+            </StackPanel>
+
+            <!-- 搜索框（带占位符） -->
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+                <TextBox x:Name="SearchBox"
+                         TextChanged="Search_TextChanged"
+                         Padding="5,5,25,5"/>
+                <TextBlock x:Name="SearchPlaceholder"
+                           Text="🔍 搜索文件名或路径..."
+                           IsHitTestVisible="False"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Left"
+                           Margin="8,0,0,0"
+                           Foreground="Gray"
+                           Background="Transparent"/>
+                <!-- 清除按钮 -->
+                <Button x:Name="ClearSearchButton"
+                        Content="✖"
+                        Width="20"
+                        Height="20"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Margin="0,0,5,0"
+                        Cursor="Hand"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="Gray"
+                        Click="ClearSearch_Click"
+                        Visibility="Collapsed"/>
+            </Grid>
+
+            <!-- 视图切换按钮 -->
+            <StackPanel Grid.Row="2"
+                        Orientation="Horizontal"
+                        Margin="0,0,0,10"
+                        HorizontalAlignment="Right">
+                <RadioButton x:Name="TableViewRadio"
+                             Content="📋 表格视图"
+                             Margin="0,0,10,0"/>
+                <RadioButton x:Name="TreeViewRadio"
+                             Content="🌲 树形视图"/>
+            </StackPanel>
+
+            <!-- 进度条区域 -->
+            <StackPanel Grid.Row="3" Margin="0,0,0,10" Visibility="Collapsed">
+                <ProgressBar x:Name="ScanProgress" Height="20" Minimum="0" Maximum="100"/>
+                <TextBlock x:Name="ProgressText" TextAlignment="Center" Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <!-- 表格视图 -->
+            <DataGrid x:Name="FilesGrid"
+                      Grid.Row="4"
+                      AutoGenerateColumns="False"
+                      AlternatingRowBackground="#F9F9F9"
+                      RowBackground="White"
+                      MouseDoubleClick="FilesGrid_MouseDoubleClick"
+                      Visibility="Visible"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      IsReadOnly="True">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header=" " Width="30">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding Converter={StaticResource FileIconConverter}}"
+                                       Width="16" Height="16"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn Header="文件名" Width="350">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding RelativePath, Converter={StaticResource PathLevelToIndentConverter}}"
+                                               FontFamily="Consolas"/>
+                                    <TextBlock Text="{Binding FileName}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{Binding RelativePath, Converter={StaticResource PathLevelToColorConverter}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn Header="相对路径" Binding="{Binding RelativePath}" Width="*"/>
+                    <DataGridTextColumn Header="大小" Binding="{Binding Size, StringFormat={}{0:N0} 字节}" Width="120"/>
+                    <DataGridTextColumn Header="修改时间" Binding="{Binding LastModified, StringFormat=yyyy-MM-dd HH:mm:ss}" Width="150"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- 树形视图（初始隐藏） -->
+            <TreeView x:Name="FileTreeView"
+                      Grid.Row="4"
+                      Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</Window>

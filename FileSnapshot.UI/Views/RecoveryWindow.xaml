@@ -1,0 +1,87 @@
+<Window
+    x:Class="FileSnapshot.UI.RecoveryWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="恢复中心 - 缺失文件列表"
+    Width="1200"
+    Height="800">
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 标题和统计 -->
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="缺失文件清单"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatsText"
+                       Margin="20,0,0,0"
+                       VerticalAlignment="Center"
+                       Foreground="Gray"/>
+        </StackPanel>
+
+        <!-- 搜索框 -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <TextBox x:Name="SearchBox"
+                     Padding="5,5,25,5"
+                     TextChanged="Search_TextChanged"
+                     GotFocus="SearchBox_GotFocus"
+                     LostFocus="SearchBox_LostFocus"/>
+            <TextBlock x:Name="SearchPlaceholder"
+                       Text="🔍 搜索文件名或路径..."
+                       IsHitTestVisible="False"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Left"
+                       Margin="8,0,0,0"
+                       Foreground="Gray"
+                       Background="Transparent"/>
+        </Grid>
+
+        <!-- 文件列表 -->
+        <DataGrid x:Name="RecoveryGrid"
+                  Grid.Row="2"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Extended"
+                  SelectionUnit="CellOrRowHeader">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="文件名"
+                                    Binding="{Binding FileName}"
+                                    Width="200"/>
+                <DataGridTextColumn Header="相对路径"
+                                    Binding="{Binding RelativePath}"
+                                    Width="*"/>
+                <DataGridTextColumn Header="大小"
+                                    Binding="{Binding SizeFormatted}"
+                                    Width="100"/>
+                <DataGridTextColumn Header="状态"
+                                    Binding="{Binding Status}"
+                                    Width="80"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- 底部按钮 -->
+    <StackPanel Grid.Row="3"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
+            Margin="0,10,0,0">
+        <Button Content="导出简化版"
+                Width="100"
+                Margin="0,0,10,0"
+                Click="ExportSimple_Click"/>
+        <Button Content="导出完整版"
+                Width="100"
+                Margin="0,0,10,0"
+                Click="ExportDetailed_Click"/>
+        <Button Content="关闭"
+                Width="80"
+                Click="Close_Click"/>
+</StackPanel>
+    </Grid>
+</Window>
